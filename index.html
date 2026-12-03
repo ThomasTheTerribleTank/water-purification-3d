@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SolarRO-3D — Data Center Blowdown Water Reclamation</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="app">
+      <!-- 3D WebGL Canvas -->
+      <canvas id="scene-canvas"></canvas>
+
+      <div class="hud-shell">
+        <!-- Top Header Bar -->
+        <header class="top-bar">
+          <div class="brand">
+            <div class="brand-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />
+                <path d="M12 12v5" />
+                <path d="M9.5 14.5L12 12l2.5 2.5" />
+              </svg>
+            </div>
+            <div>
+              <h1>SolarRO-3D · DC Blowdown Reclamation</h1>
+              <p class="subtitle">Data Center Cooling Blowdown Purification, Solar Telemetry &amp; Recirculation Twin</p>
+            </div>
+          </div>
+
+          <div class="top-pills">
+            <div class="status-pill" id="overall-status-pill">
+              <span class="dot"></span>
+              <span id="overall-status-text">SYSTEM OPTIMAL</span>
+            </div>
+            <div class="solar-pill" id="solar-summary-pill">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41" />
+              </svg>
+              <span id="top-energy-saved">14.82 kWh Saved</span>
+            </div>
+            <button class="btn-ghost active" id="btn-toggle-left" title="Hide or Show Left Controls Sidebar">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="3" width="18" height="18" rx="2" />
+                <path d="M9 3v18" />
+              </svg>
+              Controls
+            </button>
+            <button class="btn-ghost active" id="btn-toggle-right" title="Hide or Show Right OLED &amp; Inspector Sidebar">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="3" width="18" height="18" rx="2" />
+                <path d="M15 3v18" />
+              </svg>
+              OLED &amp; Info
+            </button>
+            <button class="btn-ghost" id="btn-reset-view" title="Reset Camera Overview">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                <path d="M3 3v5h5" />
+              </svg>
+              Overview
+            </button>
+            <button class="btn-ghost" id="btn-toggle-cutaway-all" title="Toggle Cutaway on All Stages">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+              Cutaway All
+            </button>
+          </div>
+        </header>
+
+        <!-- Main HUD Body -->
+        <div class="hud-body">
+          <!-- Left Panel: Parameter Controls & Solar Savings -->
+          <aside class="panel panel-left" id="controls-panel">
+            <div class="panel-header">
+              <h2>Blowdown &amp; Solar Controls</h2>
+              <div class="panel-header-actions">
+                <button class="btn-tiny" id="btn-reset-params" title="Restore Nominal Defaults">Reset</button>
+                <button class="btn-tiny" id="btn-hide-left" title="Hide Controls Sidebar">◀ Hide</button>
+              </div>
+            </div>
+
+            <!-- Preset Scenarios -->
+            <div class="preset-row">
+              <button class="preset-chip active" data-preset="nominal">Nominal</button>
+              <button class="preset-chip" data-preset="blowdown">DC Blowdown</button>
+              <button class="preset-chip" data-preset="brackish">High TDS</button>
+              <button class="preset-chip" data-preset="muddy">High Silt</button>
+              <button class="preset-chip" data-preset="overheat">Hot &amp; Acidic</button>
+              <button class="preset-chip" data-preset="cloudy">Low Solar</button>
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-label">
+                <span>Blowdown TDS</span>
+                <span class="mono-val" id="val-tds">680 ppm</span>
+              </div>
+              <input type="range" id="slider-tds" min="50" max="2500" step="10" value="680" />
+              <div class="slider-scale"><span>50</span><span>Normal &lt;800</span><span>2500 ppm</span></div>
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-label">
+                <span>Water Temperature</span>
+                <span class="mono-val" id="val-temp">27.0 °C</span>
+              </div>
+              <input type="range" id="slider-temp" min="2" max="55" step="0.5" value="27" />
+              <div class="slider-scale"><span>2 °C</span><span>RO Safe &le;45°C</span><span>55 °C</span></div>
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-label">
+                <span>Source Turbidity</span>
+                <span class="mono-val" id="val-turb">16.0 NTU</span>
+              </div>
+              <input type="range" id="slider-turb" min="0.5" max="80" step="0.5" value="16" />
+              <div class="slider-scale"><span>0.5</span><span>Normal &lt;25</span><span>80 NTU</span></div>
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-label">
+                <span>Blowdown pH</span>
+                <span class="mono-val" id="val-ph">7.6 pH</span>
+              </div>
+              <input type="range" id="slider-ph" min="4.0" max="10.5" step="0.1" value="7.6" />
+              <div class="slider-scale"><span>4.0 Acid</span><span>6.5–8.5</span><span>10.5 Alk</span></div>
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-label">
+                <span>Solar Irradiance</span>
+                <span class="mono-val" id="val-solar">85 %</span>
+              </div>
+              <input type="range" id="slider-solar" min="0" max="100" step="1" value="85" />
+              <div class="slider-scale"><span>0% Night</span><span>Peak Sun</span><span>100%</span></div>
+            </div>
+
+            <!-- Solar Energy & DC Water Reuse Card -->
+            <div class="solar-card">
+              <div class="solar-card-header">
+                <span>SOLAR &amp; DC REUSE SAVINGS</span>
+                <span class="badge-solar" id="solar-mode-badge">100% SOLAR</span>
+              </div>
+              <div class="solar-metrics-grid">
+                <div class="metric-box">
+                  <span class="metric-label">PV Output</span>
+                  <span class="metric-val cyan" id="solar-gen-w">255 W</span>
+                </div>
+                <div class="metric-box">
+                  <span class="metric-label">Pump + UV Load</span>
+                  <span class="metric-val amber" id="solar-load-w">96 W</span>
+                </div>
+                <div class="metric-box">
+                  <span class="metric-label">Total Saved</span>
+                  <span class="metric-val green" id="solar-kwh-saved">14.82 kWh</span>
+                </div>
+                <div class="metric-box">
+                  <span class="metric-label">CO₂ Avoided</span>
+                  <span class="metric-val green" id="solar-co2-saved">6.22 kg</span>
+                </div>
+              </div>
+              <div class="recirc-pill-row">
+                <span>DC Cooling Makeup Return:</span>
+                <strong id="dc-reuse-stat">52% Reclaimed · pH 7.4</strong>
+              </div>
+              <div class="battery-bar-wrap">
+                <div class="battery-bar-label">
+                  <span>LiFePO₄ Battery</span>
+                  <span class="mono-val" id="battery-soc-text">78% · +159 W net</span>
+                </div>
+                <div class="battery-track">
+                  <div class="battery-fill" id="battery-fill" style="width: 78%"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Active Alerts / Fault Diagnostics -->
+            <div class="alerts-box" id="alerts-box">
+              <div class="alerts-header">System Diagnostics</div>
+              <div id="alerts-list" class="alerts-list">
+                <div class="alert-item ok">All stages operating within nominal limits.</div>
+              </div>
+            </div>
+          </aside>
+
+          <!-- Center Open Stage Overlay -->
+          <div class="center-column">
+            <nav class="stage-strip" id="stage-strip" aria-label="Purification Stages"></nav>
+
+            <div class="bottom-controls">
+              <div class="zoom-toolbar">
+                <button class="zoom-btn" id="btn-zoom-out" title="Zoom Out">−</button>
+                <button class="zoom-btn fit" id="btn-zoom-fit" title="Fit Full System">Fit</button>
+                <button class="zoom-btn" id="btn-zoom-in" title="Zoom In">+</button>
+              </div>
+              <div class="bottom-hint">
+                <span><strong>Drag</strong> Orbit</span>
+                <span>·</span>
+                <span><strong>Scroll</strong> Zoom to Cursor</span>
+                <span>·</span>
+                <span><strong>Click Part or Probe</strong> Cutaway &amp; Anatomy</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Panel: OLED Display + Selected Component Inspector -->
+          <aside class="panel panel-right" id="right-panel">
+            <!-- Virtual OLED Sensor Display -->
+            <div class="oled-bezel">
+              <div class="oled-screws"><span></span><span></span></div>
+              <div class="oled-header-bar">
+                <span class="oled-title">SSD1306 · WATER TELEMETRY OLED</span>
+                <div class="oled-header-right">
+                  <span class="oled-live-dot">LIVE</span>
+                  <button class="btn-tiny" id="btn-hide-right" title="Hide Right Sidebar">Hide ▶</button>
+                </div>
+              </div>
+              <div class="oled-screen" id="oled-hud-screen">
+                <div class="oled-row-head">
+                  <span>PARAM</span>
+                  <span>INLET</span>
+                  <span>OUTLET</span>
+                </div>
+                <div class="oled-row">
+                  <span class="oled-k">TDS</span>
+                  <span class="oled-in" id="oled-in-tds">680 ppm</span>
+                  <span class="oled-out" id="oled-out-tds">22 ppm</span>
+                </div>
+                <div class="oled-row">
+                  <span class="oled-k">pH</span>
+                  <span class="oled-in" id="oled-in-ph">7.60</span>
+                  <span class="oled-out" id="oled-out-ph">7.14</span>
+                </div>
+                <div class="oled-row">
+                  <span class="oled-k">TURB</span>
+                  <span class="oled-in" id="oled-in-turb">16.0 NTU</span>
+                  <span class="oled-out" id="oled-out-turb">0.06 NTU</span>
+                </div>
+                <div class="oled-row">
+                  <span class="oled-k">TEMP</span>
+                  <span class="oled-in" id="oled-in-temp">27.0 °C</span>
+                  <span class="oled-out" id="oled-out-temp">27.2 °C</span>
+                </div>
+                <div class="oled-divider"></div>
+                <div class="oled-footer-stats">
+                  <span id="oled-flow">FLOW: 2.35 L/m</span>
+                  <span id="oled-press">RO: 63 PSI</span>
+                  <span id="oled-uv">UV: 45 mJ</span>
+                </div>
+                <div class="oled-status-line" id="oled-status-line">
+                  STATUS: RECLAIM OK · 96.6% TDS REJ
+                </div>
+              </div>
+              <div class="oled-screws"><span></span><span></span></div>
+            </div>
+
+            <!-- Component Inspector Card -->
+            <div class="inspector-card" id="inspector-card">
+              <div class="inspector-empty" id="inspector-empty">
+                <div class="inspector-hint-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <circle cx="11" cy="11" r="8" />
+                    <path d="m21 21-4.3-4.3" />
+                    <path d="M11 8v6M8 11h6" />
+                  </svg>
+                </div>
+                <h3>Click Any Component or Sensor</h3>
+                <p>
+                  Select any stage—or click directly on an individual <strong>TDS, pH, Turbidity, or Temp probe</strong>—to zoom into its physical cutaway and inspect how it works in real hardware.
+                </p>
+              </div>
+
+              <div class="inspector-detail hidden" id="inspector-detail">
+                <div class="inspector-top">
+                  <div>
+                    <span class="stage-badge" id="insp-stage-num">STAGE 01</span>
+                    <h3 id="insp-title">Component Name</h3>
+                  </div>
+                  <button class="btn-tiny" id="btn-close-inspector" title="Exit Cutaway &amp; Zoom Out">✕ Close</button>
+                </div>
+
+                <div class="cutaway-banner">
+                  <span class="cutaway-dot"></span>
+                  <span>Cutaway Active</span>
+                  <button class="btn-tiny" id="btn-zoom-closer" title="Zoom In Closer on Component">🔍 Closer</button>
+                  <label class="toggle-mini">
+                    <input type="checkbox" id="chk-stage-cutaway" checked />
+                    <span>Inside</span>
+                  </label>
+                </div>
+
+                <!-- Interactive Sensor Probe Sub-Tabs (shown when Sensors In / Outlet selected) -->
+                <div class="sensor-subtabs hidden" id="sensor-subtabs">
+                  <div class="sensor-tabs-header">Inspect Individual Probe (Zooms In):</div>
+                  <div class="sensor-tab-row">
+                    <button class="sensor-tab-btn active" data-sensor="tds">TDS</button>
+                    <button class="sensor-tab-btn" data-sensor="ph">pH</button>
+                    <button class="sensor-tab-btn" data-sensor="turbidity">Turbidity</button>
+                    <button class="sensor-tab-btn" data-sensor="temp">Temp RTD</button>
+                  </div>
+                  <div class="sensor-probe-card" id="sensor-probe-card">
+                    <h5 id="probe-title">Dual-Electrode AC Conductivity (TDS) Probe</h5>
+                    <p id="probe-how"></p>
+                    <ul class="anatomy-list" id="probe-anatomy"></ul>
+                  </div>
+                </div>
+
+                <div class="insp-section">
+                  <h4>What It Contributes</h4>
+                  <p id="insp-contribution"></p>
+                </div>
+
+                <div class="insp-section">
+                  <h4>Inside View Mechanics</h4>
+                  <p id="insp-inside"></p>
+                </div>
+
+                <div class="insp-section">
+                  <h4>Real-World Hardware Anatomy</h4>
+                  <ul class="anatomy-list" id="insp-anatomy"></ul>
+                </div>
+
+                <div class="insp-section">
+                  <h4>Live Stage Metrics</h4>
+                  <div class="insp-metrics" id="insp-metrics"></div>
+                </div>
+
+                <div class="insp-section">
+                  <h4>Targets &amp; Limits</h4>
+                  <div class="insp-tags" id="insp-tags"></div>
+                </div>
+
+                <div class="insp-alert hidden" id="insp-alert"></div>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
