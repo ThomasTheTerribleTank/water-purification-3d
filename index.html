@@ -348,5 +348,35 @@
     </div>
 
     <script type="module" src="/src/main.js"></script>
+  <!-- Paste this whole block into the simulation's index.html, just before the closing </body> tag -->
+<script>
+(function () {
+  // Finds the "Blowdown TDS" slider in the simulation (the one that sets inlet TDS)
+  function findSlider() {
+    var inputs = document.querySelectorAll('input[type=range]');
+    for (var i = 0; i < inputs.length; i++) {
+      var p = inputs[i].parentElement;
+      while (p && p.querySelectorAll('input[type=range]').length === 1) {
+        if (/Blowdown TDS/i.test(p.textContent || '')) return inputs[i];
+        p = p.parentElement;
+      }
+    }
+    return null;
+  }
+  window.addEventListener('message', function (e) {
+    var m = e.data;
+    if (!m || (m.type !== 'tds' && m.type !== 'tds-ping')) return;
+    var slider = findSlider();
+    if (m.type === 'tds' && slider && isFinite(m.inlet)) {
+      var v = Math.min(+slider.max, Math.max(+slider.min, m.inlet));
+      slider.value = v;
+      slider.dispatchEvent(new Event('input', { bubbles: true }));
+      slider.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    if (e.source) e.source.postMessage({ type: 'tds-ack', found: !!slider }, '*');
+  });
+})();
+</script>
+
   </body>
 </html>
